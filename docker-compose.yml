@@ -1,0 +1,126 @@
+version: '3.8'
+
+networks:
+  cinema_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+
+services:
+  # Database Service Layer
+  postgres:
+    image: postgres:15-alpine
+    container_name: cinema_postgres
+    environment:
+      POSTGRES_USER: cinema_user
+      POSTGRES_PASSWORD: secure_password_123
+      POSTGRES_DB: cinema_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - cinema_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinema_user -d cinema_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Message Broker & Key-Value Storage Layer
+  redis:
+    image: redis:7-alpine
+    container_name: cinema_redis
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - cinema_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Mock S3 Object Storage Layer for Avatars
+  minio:
+    image: minio/minio:RELEASE.2024-01-11T04-37-11Z
+    container_name: cinema_minio
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"   # API Port
+      - "9001:9001"   # Web Console Port
+    environment:
+      MINIO_ROOT_USER: minio_admin
+      MINIO_ROOT_PASSWORD: minio_secure_password
+    command: server /data --console-address ":9001"
+    networks:
+      - cinema_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # FastAPI Web Application Gateway
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cinema_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://cinema_user:secure_password_123@postgres:5432/cinema_db
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - cinema_network
+
+  # Celery Asynchronous Event Worker Service
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cinema_worker
+    command: celery -A app.tasks.celery_app worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://cinema_user:secure_password_123@postgres:5432/cinema_db
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - cinema_network
+
+  # Celery Beat Orchestration Periodic Scheduler Daemon
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cinema_beat
+    command: celery -A app.tasks.celery_app beat --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://cinema_user:secure_password_123@postgres:5432/cinema_db
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - cinema_network
