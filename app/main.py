@@ -13,6 +13,7 @@ app = FastAPI(
 # Attach authentication routing layers
 app.include_router(auth_router)
 
+
 @app.get("/healthz", tags=["Infrastructure Monitoring"])
 async def infrastructure_health_ping():
     return {"status": "healthy", "service": settings.PROJECT_NAME}

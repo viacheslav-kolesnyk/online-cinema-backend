@@ -8,12 +8,9 @@ from app.auth.models import User, ActivationToken
 
 @pytest.mark.asyncio
 async def test_endpoint_registration_triggers_synchronous_celery_flow(client: AsyncClient, db_session: AsyncSession):
-    """
-    Validates that hitting /register succeeds, generates database rows,
-    and runs the task immediately without freezing or requiring a broker.
-    """
+    test_email = "eager_worker@example.com"
     registration_payload = {
-        "email": "eager_worker@cinema.test",
+        "email": test_email,
         "password": "StrongPassword!2026"
     }
 
@@ -22,16 +19,19 @@ async def test_endpoint_registration_triggers_synchronous_celery_flow(client: As
     assert response.status_code == 201
     assert "Registration successful" in response.json()["message"]
 
-    # 2. Assert that data changes persist inside the current database transaction
-    user_query = await db_session.execute(select(User).where(User.email == "eager_worker@cinema.test"))
+    # Synchronize transaction logs
+    await db_session.flush()
+
+    # 2. Check user creation
+    user_query = await db_session.execute(select(User).where(User.email == test_email))
     user_record = user_query.scalar_one_or_none()
 
     assert user_record is not None
-    assert user_record.is_active is False  # Awaiting verification activation code step
+    assert user_record.is_active is False
 
-    # 3. Verify that the background token generator execution step also completed successfully
+    # 3. Check activation token creation
     token_query = await db_session.execute(select(ActivationToken).where(ActivationToken.user_id == user_record.id))
     token_record = token_query.scalar_one_or_none()
 
     assert token_record is not None
-    assert len(token_record.token) > 10  # Token has been compiled and saved successfully
+    assert len(token_record.token) > 10

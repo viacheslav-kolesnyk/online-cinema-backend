@@ -12,10 +12,12 @@ class SortAttributeEnum(str, Enum):
     POPULARITY = "popularity"
     IMDB_RATING = "imdb_rating"
 
+
 class GenreCountSchema(BaseModel):
     genre_id: int
     name: str
     movie_count: int
+
 
 class MovieResponseSchema(BaseModel):
     id: int
@@ -33,7 +35,10 @@ class MovieResponseSchema(BaseModel):
     genres: List[Any]
     directors: List[Any]
     stars: List[Any]
-    class Config: from_attributes = True
+
+    class Config:
+        from_attributes = True
+
 
 class MovieCreateUpdateSchema(BaseModel):
     name: str = Field(..., min_length=1)
@@ -50,9 +55,11 @@ class MovieCreateUpdateSchema(BaseModel):
     director_ids: List[int] = []
     star_ids: List[int] = []
 
+
 class CommentCreateSchema(BaseModel):
     text: str = Field(..., min_length=1)
     parent_id: Optional[int] = None
+
 
 class CommentResponseSchema(BaseModel):
     id: int
@@ -61,7 +68,10 @@ class CommentResponseSchema(BaseModel):
     parent_id: Optional[int]
     text: str
     created_at: Any
-    class Config: from_attributes = True
+
+    class Config:
+        from_attributes = True
+
 
 class RateMovieSchema(BaseModel):
     rating: int = Field(..., ge=1, le=10)

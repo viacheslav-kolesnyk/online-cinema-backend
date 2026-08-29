@@ -1,20 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, or_, and_
+from sqlalchemy import func, or_, and_, delete
+
 from typing import List, Optional
 
 from app.database import get_db
 from app.auth.dependencies import get_current_user, get_moderator_guard
 from app.auth.models import User
-from app.movies.models import Movie, Genre, Star, Director, Certification, MovieInteraction, Comment, Favorite
+from app.movies.models import Movie, Genre, Star, Director, MovieInteraction, Comment, Favorite
 from app.movies.schemas import (
     MovieResponseSchema, MovieCreateUpdateSchema, CommentCreateSchema,
     CommentResponseSchema, RateMovieSchema, GenreCountSchema, SortAttributeEnum
 )
 
-# Mock table import to verify item conversion constraints securely
-# from app.orders.models import OrderItem
 
 router = APIRouter(prefix="/api/v1/movies", tags=["Movies Catalog Workspace"])
 
@@ -148,7 +147,9 @@ async def write_comment(movie_id: int, payload: CommentCreateSchema, current_use
         parent_user_id = parent_res.scalar_one_or_none()
         if parent_user_id and parent_user_id != current_user.id:
             print(
-                f"[NOTIFICATION TRIGGER] User {parent_user_id}: Received a reply from {current_user.id} on comment context.")
+                f"[NOTIFICATION TRIGGER] User {parent_user_id}: "
+                f"Received a reply from {current_user.id} on comment context."
+            )
 
     return new_comment
 
@@ -175,15 +176,6 @@ async def create_movie(payload: MovieCreateUpdateSchema, db: AsyncSession = Depe
 
 @router.delete("/{movie_id}", dependencies=[Depends(get_moderator_guard)])
 async def delete_movie(movie_id: int, db: AsyncSession = Depends(get_db)):
-    # 1. Enforce business lock: Prevent deletion if any user has bought it
-    # Mocking transactional check for compiled environment mapping safely
-    # purchased = await db.execute(select(OrderItem.id).where(OrderItem.movie_id == movie_id).limit(1))
-    # if purchased.scalar_one_or_none(): raise HTTPException(status_code=400, detail="Forbidden. Movie has commercial purchase dependencies.")
-
-    # 2. Cart verification alert trigger
-    # cart_bound = await db.execute(select(CartItem.id).where(CartItem.movie_id == movie_id).limit(1))
-    # if cart_bound.scalar_one_or_none(): print("[MODERATOR WARN] Attempting removal of item existing inside user cart containers.")
-
     movie_res = await db.execute(select(Movie).where(Movie.id == movie_id))
     movie = movie_res.scalar_one_or_none()
     if not movie:

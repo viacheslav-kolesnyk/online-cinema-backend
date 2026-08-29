@@ -10,6 +10,7 @@ class OrderItemDetailSchema(BaseModel):
     title: str
     price_at_order: Decimal
 
+
 class OrderResponseSchema(BaseModel):
     id: int
     created_at: datetime.datetime
@@ -19,6 +20,7 @@ class OrderResponseSchema(BaseModel):
 
     class Config:
         from_attributes = True
+
 
 class AdminOrderFilterSchema(BaseModel):
     user_id: Optional[int] = None

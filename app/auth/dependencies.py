@@ -1,5 +1,4 @@
-import jwt
-from datetime import datetime, timezone
+from jose import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession

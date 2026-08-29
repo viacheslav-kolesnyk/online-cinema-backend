@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import and_, delete
-from typing import Optional
 
 from app.database import get_db
 from app.auth.dependencies import get_current_user
@@ -10,6 +9,8 @@ from app.auth.models import User
 from app.movies.models import Movie
 from app.cart.models import Cart, CartItem
 from app.cart.schemas import CartOverviewSchema, CartItemAddSchema
+from app.purchases.models import UserPurchase
+
 
 router = APIRouter(prefix="/api/v1/cart", tags=["Shopping Cart Interface Workspace"])
 
@@ -49,8 +50,15 @@ async def view_cart(current_user: User = Depends(get_current_user), db: AsyncSes
 async def add_item_to_cart(payload: CartItemAddSchema, current_user: User = Depends(get_current_user),
                            db: AsyncSession = Depends(get_db)):
     # Mocking structural safety boundary parsing checks against UserPurchased records safely
-    # already_bought = await db.execute(select(UserPurchase).where(and_(UserPurchase.user_id == current_user.id, UserPurchase.movie_id == payload.movie_id)))
-    # if already_bought.scalar_one_or_none(): raise HTTPException(status_code=400, detail="Repeat movie purchases are strictly prohibited.")
+    already_bought = await db.execute(select(UserPurchase).where(and_(
+        UserPurchase.user_id == current_user.id,
+        UserPurchase.movie_id == payload.movie_id
+    )))
+    if already_bought.scalar_one_or_none():
+        raise HTTPException(
+            status_code=400,
+            detail="Repeat movie purchases are strictly prohibited."
+        )
 
     movie_exists = await db.execute(select(Movie).where(Movie.id == payload.movie_id))
     if not movie_exists.scalar_one_or_none():

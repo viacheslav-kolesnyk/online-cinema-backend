@@ -1,8 +1,8 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import and_, delete
+from sqlalchemy import delete
 from typing import List
 
 from app.database import get_db
@@ -105,10 +105,14 @@ async def admin_filter_payments(
         db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Payment)
-    if filters.user_id: stmt = stmt.where(Payment.user_id == filters.user_id)
-    if filters.status: stmt = stmt.where(Payment.status == filters.status)
-    if filters.start_date: stmt = stmt.where(Payment.created_at >= filters.start_date)
-    if filters.end_date: stmt = stmt.where(Payment.created_at <= filters.end_date)
+    if filters.user_id:
+        stmt = stmt.where(Payment.user_id == filters.user_id)
+    if filters.status:
+        stmt = stmt.where(Payment.status == filters.status)
+    if filters.start_date:
+        stmt = stmt.where(Payment.created_at >= filters.start_date)
+    if filters.end_date:
+        stmt = stmt.where(Payment.created_at <= filters.end_date)
 
     stmt = stmt.order_by(Payment.created_at.desc()).offset((page - 1) * limit).limit(limit)
     res = await db.execute(stmt)

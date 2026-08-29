@@ -1,5 +1,6 @@
 import re
-from pydantic import BaseModel, EmailStr, Field, field_validator, ValidationInfo
+from pydantic import BaseModel, EmailStr, field_validator, ValidationInfo
+
 
 class PasswordValidationMixin:
     @field_validator('password', 'new_password', check_fields=False)
@@ -17,21 +18,26 @@ class PasswordValidationMixin:
             raise ValueError("Password must contain at least one special character.")
         return v
 
+
 class UserRegisterSchema(BaseModel, PasswordValidationMixin):
     email: EmailStr
     password: str
 
+
 class UserLoginSchema(BaseModel):
     email: EmailStr
     password: str
+
 
 class TokenResponseSchema(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "Bearer"
 
+
 class RefreshTokenRequestSchema(BaseModel):
     refresh_token: str
+
 
 class PasswordChangeSchema(BaseModel, PasswordValidationMixin):
     old_password: str
@@ -44,12 +50,15 @@ class PasswordChangeSchema(BaseModel, PasswordValidationMixin):
             raise ValueError("New password cannot be identical to your old password.")
         return v
 
+
 class RequestEmailSchema(BaseModel):
     email: EmailStr
+
 
 class ResetPasswordSubmitSchema(BaseModel, PasswordValidationMixin):
     token: str
     new_password: str
+
 
 class GroupAssignmentSchema(BaseModel):
     user_id: int

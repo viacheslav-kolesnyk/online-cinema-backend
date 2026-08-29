@@ -4,9 +4,8 @@ from sqlalchemy import and_
 from fastapi import HTTPException, status
 from decimal import Decimal
 
-from app.cart.models import Cart, CartItem
+from app.cart.models import Cart
 from app.orders.models import Order, OrderItem, OrderStatusEnum
-from app.payments.models import Payment
 
 
 async def check_already_purchased(user_id: int, movie_ids: list[int], db: AsyncSession) -> set[int]:
@@ -57,7 +56,8 @@ async def process_checkout_pipeline(user_id: int, db: AsyncSession) -> Order:
     if await check_pending_collisions(user_id, cart_movie_ids, db):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Order creation blocked. You have an unresolved pending transaction containing these identical options."
+            detail="Order creation blocked. You have an unresolved pending transaction "
+                   "containing these identical options."
         )
 
     # 4. Snap Current Price Points & Compile Totals

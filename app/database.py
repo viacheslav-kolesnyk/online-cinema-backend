@@ -19,8 +19,10 @@ AsyncSessionLocal = async_sessionmaker(
     autoflush=False
 )
 
+
 class Base(DeclarativeBase):
     pass
+
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency for providing transactionally isolated database connections."""

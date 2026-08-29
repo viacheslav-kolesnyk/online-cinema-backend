@@ -7,6 +7,7 @@ import datetime
 class CartItemAddSchema(BaseModel):
     movie_id: int
 
+
 class CartItemDetailSchema(BaseModel):
     id: int
     movie_id: int
@@ -15,6 +16,7 @@ class CartItemDetailSchema(BaseModel):
     genres: List[str]
     year: int
     added_at: datetime.datetime
+
 
 class CartOverviewSchema(BaseModel):
     items: List[CartItemDetailSchema]

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import and_, delete
+from sqlalchemy import and_
 from typing import List
 
 from app.database import get_db
@@ -56,10 +56,14 @@ async def admin_filter_orders(
         db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Order)
-    if filters.user_id: stmt = stmt.where(Order.user_id == filters.user_id)
-    if filters.status: stmt = stmt.where(Order.status == filters.status)
-    if filters.start_date: stmt = stmt.where(Order.created_at >= filters.start_date)
-    if filters.end_date: stmt = stmt.where(Order.created_at <= filters.end_date)
+    if filters.user_id:
+        stmt = stmt.where(Order.user_id == filters.user_id)
+    if filters.status:
+        stmt = stmt.where(Order.status == filters.status)
+    if filters.start_date:
+        stmt = stmt.where(Order.created_at >= filters.start_date)
+    if filters.end_date:
+        stmt = stmt.where(Order.created_at <= filters.end_date)
 
     stmt = stmt.order_by(Order.created_at.desc()).offset((page - 1) * limit).limit(limit)
     res = await db.execute(stmt)

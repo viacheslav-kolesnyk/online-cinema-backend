@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import delete, and_
@@ -179,7 +179,8 @@ async def change_password(payload: PasswordChangeSchema, db: AsyncSession = Depe
 @router.post("/forgot-password")
 async def forgot_password(payload: RequestEmailSchema, db: AsyncSession = Depends(get_db)):
     """Generates an evaluation reset token if the target email is registered and actively verified."""
-    user_res = await db.execute(select(User).where(and_(User.email == payload.email, User.is_active == True)))
+    user_res = await db.execute(select(User).where(and_(User.email == payload.email, User.is_active)))
+
     user = user_res.scalar_one_or_none()
 
     # Defensive design mask: response matches to protect registration metrics from sniffing attempts
@@ -200,7 +201,8 @@ async def forgot_password(payload: RequestEmailSchema, db: AsyncSession = Depend
     send_transactional_email_task.delay(
         recipient_email=user.email,
         subject="Reset Your Online Cinema Password",
-        message_body=f"Reset your credentials without confirming your old password: http://cinema.local{reset_token_str}"
+        message_body=f"Reset your credentials without confirming your old password: "
+                     f"http://cinema.local{reset_token_str}"
     )
     return {"message": "If the account exists and is verified, a password reset link has been dispatched."}
 
@@ -224,6 +226,7 @@ async def reset_password_submit(payload: ResetPasswordSubmitSchema, db: AsyncSes
     await db.execute(delete(RefreshToken).where(RefreshToken.user_id == user.id))
 
 # --- ADMINISTRATIVE OVERRIDE OPERATIONS ---
+
 
 @router.put("/admin/change-group", dependencies=[Depends(get_admin_guard)])
 async def admin_change_user_group(payload: GroupAssignmentSchema, db: AsyncSession = Depends(get_db)):

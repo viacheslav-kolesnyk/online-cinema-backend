@@ -3,7 +3,7 @@ import uuid as uuid_pkg
 from typing import Optional, List
 from decimal import Decimal
 from sqlalchemy import (
-    ForeignKey, Integer, String, Float, Numeric, DateTime, Text, func, UniqueConstraint
+    ForeignKey, Integer, String, Float, Numeric, DateTime, Text, func, UniqueConstraint, Boolean
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
