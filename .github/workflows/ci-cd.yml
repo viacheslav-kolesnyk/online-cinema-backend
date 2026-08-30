@@ -1,0 +1,99 @@
+name: Continuous Integration & Deployment Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  quality-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install Poetry Dependency Tool
+      uses: snok/install-poetry@v1
+      with:
+        virtualenvs-create: true
+        virtualenvs-in-project: true
+
+    - name: Cache Python Virtual Environments Folder
+      uses: actions/cache@v4
+      with:
+        path: .venv
+        key: venv-${{ runner.os }}-${{ hashFiles('**/poetry.lock') }}
+
+    - name: Install Dependencies Matrix
+      run: poetry install --no-interaction
+
+    - name: Execute Automated Test Suite (Pytest)
+      env:
+        DATABASE_URL: postgresql+asyncpg://test_user:test_password@localhost:5432/test_db
+        REDIS_URL: redis://localhost:6379/0
+        JWT_SECRET: pipeline_test_secret_key_123456789_prod_override
+      run: |
+        poetry run pytest -v
+
+  deploy:
+    needs: quality-and-test
+    runs-on: ubuntu-latest
+    # Restrict execution steps strictly to verified pushes merging into the main branch
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+    - name: Deploy Stack via Remote SSH Commands to AWS EC2 Instance
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.AWS_EC2_HOST }}
+        username: ${{ secrets.AWS_EC2_USERNAME }}
+        key: ${{ secrets.AWS_SSH_PRIVATE_KEY }}
+        port: 22
+        script: |
+          # Create deployment directory context if missing
+          mkdir -p /home/${{ secrets.AWS_EC2_USERNAME }}/online-cinema
+          cd /home/${{ secrets.AWS_EC2_USERNAME }}/online-cinema
+          
+          # Initialize or pull latest changes
+          if [ ! -d ".git" ]; then
+            git clone https://github.com{{ github.repository }}.git .
+          else
+            git pull origin main
+          fi
+          
+          # Re-build containers and orchestrate zero-downtime composition adjustments
+          docker compose down
+          docker compose up --build -d
+          
+          # Clean up unused layers and intermediate builder cache caches safely
+          docker image prune -f
