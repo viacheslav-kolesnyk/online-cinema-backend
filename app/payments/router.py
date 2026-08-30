@@ -74,8 +74,11 @@ async def stripe_asynchronous_webhook_sink(request: Request, db: AsyncSession = 
                 db.add(
                     PaymentItem(payment_id=new_payment.id, order_item_id=item.id, price_at_payment=item.price_at_order))
 
-            # Clear user active cart completely
-            await db.execute(delete(CartItem).join(Cart).where(Cart.user_id == int(user_id)))
+            # 🛠️ Replace line 78 in app/payments/router.py with this clean, subquery delete statement
+            cart_id_subquery = select(Cart.id).where(Cart.user_id == int(user_id))
+            await db.execute(
+                delete(CartItem).where(CartItem.cart_id.in_(cart_id_subquery.scalar_subquery()))
+            )
 
             print(
                 f"[EMAIL DISPATCH] Dispatched commercial purchase receipts securely to User profile context {user_id}")

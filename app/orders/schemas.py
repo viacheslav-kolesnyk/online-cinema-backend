@@ -1,14 +1,18 @@
-from pydantic import BaseModel
+from __future__ import annotations
+
+import datetime
 from decimal import Decimal
 from typing import List, Optional
-import datetime
+from pydantic import BaseModel, ConfigDict
 from app.orders.models import OrderStatusEnum
 
 
 class OrderItemDetailSchema(BaseModel):
     movie_id: int
-    title: str
     price_at_order: Decimal
+
+    # Required for nested relationship serialization support in Pydantic V2
+    model_config = ConfigDict(from_attributes=True)
 
 
 class OrderResponseSchema(BaseModel):
@@ -16,10 +20,12 @@ class OrderResponseSchema(BaseModel):
     created_at: datetime.datetime
     status: OrderStatusEnum
     total_amount: Decimal
+
+    # 🛠️ Verification Check: Keep this a simple, standard List type hint.
+    # Do NOT pass default_factory, Computed fields, or validators that inspect the ORM.
     items: List[OrderItemDetailSchema]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AdminOrderFilterSchema(BaseModel):
