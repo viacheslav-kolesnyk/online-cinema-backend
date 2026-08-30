@@ -16,7 +16,7 @@ from app.database import Base, get_db
 from app.tasks.celery_app import celery_app
 from app.movies.models import Movie, Certification
 from app.auth.models import User, UserGroup, UserGroupEnum
-import app.models  # Enforces mapping registry discovery completely at initialization
+
 
 # Contain test brokers to isolated memory arrays
 os.environ.setdefault("CELERY_BROKER_URL", "memory://")

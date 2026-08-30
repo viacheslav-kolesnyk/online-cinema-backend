@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import and_, delete
+from sqlalchemy import and_
 
 from app.database import get_db
 from app.auth.dependencies import get_current_user
@@ -11,7 +11,7 @@ from app.cart.models import Cart, CartItem
 from app.orders.models import Order, OrderItem, OrderStatusEnum
 
 # 🛠️ FIX CHANGE: Explicitly import your cart schema validation definitions
-from app.cart.schemas import CartItemAddSchema, CartOverviewSchema
+from app.cart.schemas import CartItemAddSchema
 
 router = APIRouter(prefix="/api/v1/cart", tags=["Shopping Cart Interface Workspace"])
 

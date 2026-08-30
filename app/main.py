@@ -3,7 +3,6 @@ from app.config import settings
 from app.auth.router import router as auth_router
 from app.movies.router import router as movies_router
 from app.cart.router import router as cart_router
-from app.orders.models import Order  # Force runtime discovery
 from app.orders.router import router as orders_router
 from app.payments.router import router as payments_router
 

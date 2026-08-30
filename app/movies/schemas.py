@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import datetime
-import uuid
 from decimal import Decimal
 from enum import Enum
 from typing import Optional, List, Any
 from pydantic import BaseModel, Field, ConfigDict
+from uuid import UUID
 
 
 class SortAttributeEnum(str, Enum):
@@ -53,7 +52,7 @@ class NestedStarSchema(BaseModel):
 
 class MovieResponseSchema(BaseModel):
     id: int
-    uuid: uuid.UUID
+    uuid: UUID
     name: str
     year: int
     time: int

@@ -98,6 +98,7 @@ async def test_checkout_blocks_overlapping_pending_collisions(
 
     # Apply the mock setup values cleanly
     app.dependency_overrides[get_current_user] = mock_active_user
+
     async def _override_get_db():
         yield db_session
     app.dependency_overrides[get_db] = _override_get_db
